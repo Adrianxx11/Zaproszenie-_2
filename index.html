@@ -97,7 +97,7 @@ function render(){
 }
 function finish(){
   top_.textContent="Rezerwacja potwierdzona";
-  el("div","🎉",null,"icon");el("h1","No to umówieni!!");const info=el("p","Wysyłanie odpowiedzi…");
+  el("div","🎉",null,"icon");el("h1","No to umówieni!");const info=el("p","Wysyłanie odpowiedzi…");
   const t=el("textarea");t.id="summary";t.readOnly=true;t.rows=answers.length+1;t.value="Idziemy na randkę! ❤️\n"+answers.join("\n");
   const row=el("div","",null,"opts"),b=el("button","Kopiuj odpowiedzi",row,"yes");
   const fail=()=>{t.select();b.textContent="Zaznaczone, skopiuj ręcznie"};
