@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="pl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>body{margin:0}[hidden]{display:none!important}</style>
+<title>Randka z Drwalem</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&family=Nunito:wght@400;700;800&display=swap">
+<style>
+/* Layout: jeden bilet kinowy na środku, jedno pytanie naraz */
+:root{color-scheme:dark;--bg:#1d1030;--ticket:#fff4dc;--ink:#2b1a2f;--red:#c8284a;--gold:#f4b63f;--muted:#715c70}
+html,body{height:100%}
+body{background:radial-gradient(circle at 50% 0,#4a2260,var(--bg) 65%);color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif}
+main{min-height:100%;display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding-block:24px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.ticket{width:100%;max-width:440px;background:var(--ticket);border-radius:18px;box-shadow:0 24px 60px #0008;text-align:center}
+.top{padding:14px;border-bottom:3px dashed var(--red);color:var(--red);font-weight:800;letter-spacing:.1em;text-transform:uppercase;font-size:13px}
+.body{padding:28px 22px 32px}
+.icon{font-size:60px;line-height:1.2}
+h1{font:700 28px/1.2 Fraunces,Georgia,serif;margin:12px 0 8px;text-wrap:balance}
+p{margin:0;color:var(--muted)}
+.opts{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:24px;min-height:52px}
+button{font:800 17px Nunito,system-ui,sans-serif;border:2px solid var(--red);border-radius:999px;padding:11px 24px;background:transparent;color:var(--ink);cursor:pointer}
+.opts button:not(#no){max-width:100%}
+a.send{font-weight:800;border-radius:999px;padding:11px 24px;border:2px solid var(--red);color:var(--ink);text-decoration:none}
+button.yes{background:var(--red);color:#fff}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#no{background:#fff;touch-action:none;user-select:none;white-space:nowrap}
+#no.loose{position:fixed;z-index:5;transition:left .15s,top .15s;box-shadow:0 6px 18px #0006}
+textarea{font:inherit;box-sizing:border-box;width:100%;padding:10px;border:2px solid var(--muted);border-radius:10px;background:#fff;color:var(--ink);color-scheme:light}
+textarea{resize:none;margin-top:18px;font-size:15px}
+</style>
+<main><div class="ticket"><div class="top" id="top"></div><div class="body" id="box" aria-live="polite"></div></div></main>
+<script>
+const steps=[
+ {i:"💌",h:"Emilka, mam do Ciebie bardzo ważne pytanie",p:"Obiecuję, że odpowiedź jest prosta.",o:["Słucham"]},
+ {i:"🎬",h:"Pójdziesz ze mną do kina?",k:"Kino",o:["Tak!"],no:1},
+ {i:"🍔",h:"A po filmie skoczymy na drwala?",p:"Sezon nie trwa wiecznie.",k:"Drwal",o:["Jasne, że tak!"],no:1},
+ {i:"🍿",h:"Na jaki film masz ochotę?",p:"Tytuł to niespodzianka.",k:"Film",o:["Komedia","Komedia romantyczna na święta","Sci-fi i akcja","Fantasy"]},
+ {i:"🍟",h:"Czy podzielisz się ze mną frytkami?",p:"Od tego dużo zależy.",k:"Frytki",o:["Tak, kochanie","Dam Ci jedną"]},
+ {i:"😘",h:"Czy dostanę buziaka, jak przyjadę po Ciebie?",k:"Buziak",o:["Dostaniesz"],no:1},
+ {i:"📅",h:"Widzimy się jutro!",k:"Termin",date:1}
+];
+const noTexts=["Nie","Na pewno?","Ej!","Nie złapiesz","Pudło","Kliknij „Tak” 😉"];
+const box=document.getElementById("box"),top_=document.getElementById("top");
+const times={"Komedia":"19:00","Komedia romantyczna na święta":"18:30","Sci-fi i akcja":"18:30","Fantasy":"18:00"};
+let n=0,film="",answers=[],no=null,flees=0;
+function el(tag,text,parent,cls){const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;(parent||box).appendChild(e);return e}
+function drop(){if(no){no.remove();no=null}}
+function next(k,v){if(k==="Film")film=v;if(k)answers.push(k+": "+v);n++;render()}
+function flee(x,y){
+  if(!no)return;
+  const r=no.getBoundingClientRect();
+  if(!no.classList.contains("loose")){
+    const gap=el("span","",no.parentNode);gap.style.width=r.width+"px";
+    no.style.left=r.left+"px";no.style.top=r.top+"px";
+    document.body.appendChild(no);no.classList.add("loose");
+  }
+  no.textContent=noTexts[++flees%noTexts.length];
+  const w=no.offsetWidth,h=no.offsetHeight,W=document.documentElement.clientWidth,H=window.innerHeight,m=16;
+  const yes=box.querySelector(".yes").getBoundingClientRect();
+  let best=null,score=-1;
+  for(let i=0;i<40;i++){
+    const l=m+Math.random()*Math.max(0,W-w-2*m),t=m+30+Math.random()*Math.max(0,H-h-2*m-60);
+    const overlap=l<yes.right+8&&l+w>yes.left-8&&t<yes.bottom+8&&t+h>yes.top-8;
+    const d=Math.hypot(l+w/2-x,t+h/2-y);
+    if(!overlap&&d>score){score=d;best=[l,t];if(d>180)break}
+  }
+  if(best){no.style.left=best[0]+"px";no.style.top=best[1]+"px"}
+}
+function near(e){
+  if(!no)return;
+  const r=no.getBoundingClientRect();
+  const dx=Math.max(r.left-e.clientX,0,e.clientX-r.right),dy=Math.max(r.top-e.clientY,0,e.clientY-r.bottom);
+  if(Math.hypot(dx,dy)<60)flee(e.clientX,e.clientY);
+}
+addEventListener("pointermove",near);
+addEventListener("pointerdown",near);
+function render(){
+  drop();box.textContent="";
+  const s=steps[n];
+  if(!s)return finish();
+  top_.textContent=n?"Pytanie "+n+" z "+(steps.length-1):"Bilet dla jednej osoby";
+  el("div",s.i,null,"icon");el("h1",s.h);if(s.p)el("p",s.p);
+  const row=el("div","",null,"opts");
+  if(s.date){
+    const time=times[film];
+    el("p","Czwartek, 3 grudnia, godz. "+time).insertAdjacentElement("afterend",row);
+    el("button","Zatwierdź",row,"yes").onclick=()=>next(s.k,"czwartek, 3 grudnia, godz. "+time);
+    return;
+  }
+  s.o.forEach((o,i)=>{el("button",o,row,i&&s.k!=="Film"?"":"yes").onclick=()=>next(s.k,o)});
+  if(s.no){
+    no=el("button","Nie",row);no.id="no";no.type="button";no.tabIndex=-1;
+    const run=e=>{e.preventDefault();flee(e.clientX,e.clientY)};
+    ["pointerenter","pointerdown","click"].forEach(t=>no.addEventListener(t,run));
+  }
+}
+function finish(){
+  top_.textContent="Rezerwacja potwierdzona";
+  el("div","🎉",null,"icon");el("h1","No to umówieni!!");const info=el("p","Wysyłanie odpowiedzi…");
+  const t=el("textarea");t.id="summary";t.readOnly=true;t.rows=answers.length+1;t.value="Idziemy na randkę! ❤️\n"+answers.join("\n");
+  const row=el("div","",null,"opts"),b=el("button","Kopiuj odpowiedzi",row,"yes");
+  const fail=()=>{t.select();b.textContent="Zaznaczone, skopiuj ręcznie"};
+  const mail="adrgol297@gmail.com",subject="Randka: odpowiedzi";
+  const scriptUrl="https://script.google.com/macros/s/AKfycbwp38QjB5xr4ZFK-sBIYibIVyWu-Z2vZDuj6v3ibk2q2ebQuo8lw3LiPgOwgRtrSM3H/exec";
+  const manual=()=>{
+    info.textContent="Nie udało się wysłać automatycznie. Wyślij mi odpowiedzi jednym z przycisków.";
+    const a=el("a","Wyślij mailem",row,"send");a.target="_blank";a.rel="noopener";
+    a.href="mailto:"+mail+"?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent(t.value);
+    t.hidden=b.hidden=false;el("p","Gdyby poczta się nie otworzyła, skopiuj tekst i wyślij na "+mail);
+  };
+  t.hidden=b.hidden=true;
+  const formData=new FormData();
+  formData.append("odpowiedzi",t.value);
+  fetch(scriptUrl,{method:"POST",body:formData})
+    .then(res=>{if(!res.ok)throw 0})
+    .then(()=>info.textContent="Twoje odpowiedzi poleciały do mnie mailem. Do jutra! ❤️",manual);
+  b.onclick=()=>{try{navigator.clipboard.writeText(t.value).then(()=>b.textContent="Skopiowane",fail)}catch(e){fail()}};
+}
+render();
+</script>
